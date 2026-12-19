@@ -460,6 +460,35 @@ $('mSave').onclick=async()=>{
 /* telegram */
 $('gearBtn').onclick=()=>{ $('tgSheet').classList.remove('hide'); loadTg(); };
 $('tgClose').onclick=()=>$('tgSheet').classList.add('hide');
+
+/* app settings (update / maintenance) */
+async function loadCfg(){
+  const r=await rpc('ugeen_app_config',{});
+  if(!r||r.error){ setMsg('cfgMsg','تعذر التحميل: '+(r&&r.error?r.error:'')); return }
+  $('cfgCode').value = (r.version_code==null?'':String(r.version_code));
+  $('cfgName').value = r.version_name||'';
+  $('cfgUrl').value  = r.apk_url||'';
+  $('cfgMaint').checked = !!r.maint;
+  $('cfgMaintText').value = r.maint_text||'';
+  $('cfgMaintUntil').value = r.maint_until? String(r.maint_until).slice(0,16) : '';
+}
+$('appCfgBtn').onclick=async()=>{ setMsg('cfgMsg',''); $('appSheet').classList.remove('hide'); await loadCfg(); };
+$('cfgClose').onclick=()=>$('appSheet').classList.add('hide');
+$('cfgSave').onclick=async()=>{
+  const code=$('cfgCode').value.trim(), name=$('cfgName').value.trim(), url=$('cfgUrl').value.trim();
+  if(!code || !/^[0-9]+$/.test(code)) return setMsg('cfgMsg','versionCode خاصو يكون رقم');
+  if(!name) return setMsg('cfgMsg','كتب اسم النسخة');
+  if(!url) return setMsg('cfgMsg','كتب رابط الـAPK');
+  const until=$('cfgMaintUntil').value;
+  const body={p_key:adminKey,p_version_code:parseInt(code,10),p_version_name:name,p_apk_url:url,
+    p_maint:$('cfgMaint').checked,p_maint_text:$('cfgMaintText').value.trim()||'',
+    p_maint_until:until?new Date(until).toISOString():null};
+  const b=$('cfgSave'); b.disabled=true; b.textContent='كنحفظ...';
+  const r=await rpc('ugeen_app_cfg_set',body);
+  b.disabled=false; b.textContent='حفظ إعدادات التطبيق';
+  if(r&&r.ok){ setMsg('cfgMsg','تحفظو: النسخة '+code+' / '+name+(body.p_maint?' — الصيانة شاعلة':''),true); await loadCfg(); }
+  else setMsg('cfgMsg','تعذر الحفظ: '+(r&&r.error?r.error:''));
+};
 async function loadTg(){
   const r=await rpc('ugeen_tg_get',{p_key:adminKey});
   if(r.ok){ if(r.chat) $('tgChat').value=r.chat; if(r.has_token) $('tgToken').placeholder='محفوظ ديجا (خليه خاوي باش ما يتبدلش)'; }
