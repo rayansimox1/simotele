@@ -288,8 +288,12 @@ $('testBtn').onclick=async()=>{
   setMsg('formMsg','كنفحص اللاين...');
   try{
     const r=await fetch(host+'/player_api.php?username='+encodeURIComponent(u)+'&password='+encodeURIComponent(pw));
-    const t=(await r.text()).slice(0,240);
-    setMsg('formMsg','HTTP '+r.status+' — '+t, r.ok);
+    const full=await r.text();
+    const t=full.slice(0,900);
+    let verdict='';
+    if(r.status===401||full.indexOf('"auth":0')>=0) verdict=' ← البانيل كيرفض بيانات اللاين';
+    else if(r.ok && full.indexOf('"auth":1')>=0) verdict=' ← اللاين خدام';
+    setMsg('formMsg','HTTP '+r.status+verdict+' — '+t, r.ok && full.indexOf('"auth":0')<0);
   }catch(e){ setMsg('formMsg','ما قدرناش نوصلو من المتصفح (CORS أو الشبكة).'); }
 };
 
