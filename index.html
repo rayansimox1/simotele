@@ -58,6 +58,11 @@ h1{font-size:19px;margin-bottom:10px}
 .acts div{padding:12px;text-align:center;border-radius:12px;background:var(--card2);font-size:13px;color:#C7CBE0;cursor:pointer}
 .acts div.p{background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;font-weight:700}
 .acts div.d{color:#FCA5A5}
+.acts3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+.acts3 div{padding:12px;text-align:center;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;background:var(--card2);color:#C7CBE0}
+.acts3 .ok3{background:rgba(52,211,153,.16);color:#34D399}
+.acts3 .off3{background:rgba(251,191,36,.16);color:#FBBF24}
+.acts3 .ext3{background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff}
 .fab{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--g1),var(--g2));display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;box-shadow:0 12px 28px rgba(109,91,255,.45);cursor:pointer;z-index:20}
 .sheet{position:fixed;inset:0;background:rgba(4,6,12,.72);display:flex;align-items:flex-end;justify-content:center;z-index:40}
 .sheet .in{width:100%;max-width:520px;background:var(--card);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:20px;max-height:88vh;overflow:auto}
@@ -313,6 +318,11 @@ function render(){
           <div onclick="unblock()">فك التعليق</div>
           <div class="d" onclick="delAcc('${x.id}')">حذف</div>
         </div>
+        <div class="acts3">
+          <div class="ok3" onclick="setActive('${x.id}',true)">تفعيل</div>
+          <div class="off3" onclick="setActive('${x.id}',false)">إيقاف</div>
+          <div class="ext3" onclick="extend30('${x.id}')">+30 يوم</div>
+        </div>
       </div></div>`;
   }).join('');
 }
@@ -379,6 +389,21 @@ $('tgTest').onclick=async()=>{
   const r=await rpc('ugeen_tg_test',{p_key:adminKey});
   if(r.ok) setMsg('tgMsg','تصيفطت تجربة للتلغرام',true);
   else setMsg('tgMsg', r.error==='not_configured'?'عمر التوكن و chat id وحفظ':'تعذر الإرسال');
+};
+
+window.setActive=async(id,val)=>{
+  const x=rows.find(r=>r.id===id); if(!x) return;
+  setMsg('listMsg','...');
+  const r=await rpc('ugeen_admin_toggle',{p_key:adminKey,p_id:id,p_active:val});
+  if(r.ok){ setMsg('listMsg', val?('تفعل الحساب '+x.app_user):('توقف الحساب '+x.app_user), true); await load(); }
+  else setMsg('listMsg','تعذر: '+r.error);
+};
+window.extend30=async(id)=>{
+  const x=rows.find(r=>r.id===id); if(!x) return;
+  setMsg('listMsg','...');
+  const r=await rpc('ugeen_admin_extend',{p_key:adminKey,p_id:id,p_days:30});
+  if(r.ok){ setMsg('listMsg','تمدد 30 يوم — '+x.app_user+' كيسالي دابا فـ '+r.expires, true); await load(); }
+  else setMsg('listMsg','تعذر: '+r.error);
 };
 
 boot();
