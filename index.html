@@ -121,6 +121,8 @@ textarea{width:100%;min-height:96px;background:#0B0D12;border:1px solid var(--li
     <button class="btn ghost hide" id="cancelBtn" style="margin-top:8px">إلغاء التعديل</button>
     <button class="btn ghost" id="testBtn" style="margin-top:8px">فحص اللاين</button>
     <div class="msg" id="formMsg"></div>
+    <div id="testDetails" style="display:none;font-size:11px;color:#6E7590;word-break:break-all;margin-top:6px"></div>
+    <div id="testMore" style="font-size:12px;color:#A78BFA;cursor:pointer;margin-top:6px;display:none" onclick="var d=document.getElementById('testDetails');d.style.display=d.style.display==='none'?'block':'none'">التفاصيل</div>
   </div>
 
   <div class="h2"><span>الحسابات</span><span id="broadcastBtn">✉ رسالة للكل</span></div>
@@ -288,13 +290,19 @@ $('testBtn').onclick=async()=>{
   setMsg('formMsg','كنفحص اللاين...');
   try{
     const r=await fetch(host+'/player_api.php?username='+encodeURIComponent(u)+'&password='+encodeURIComponent(pw));
-    const full=await r.text();
-    const t=full.slice(0,900);
-    let verdict='';
-    if(r.status===401||full.indexOf('"auth":0')>=0) verdict=' ← البانيل كيرفض بيانات اللاين';
-    else if(r.ok && full.indexOf('"auth":1')>=0) verdict=' ← اللاين خدام';
-    setMsg('formMsg','HTTP '+r.status+verdict+' — '+t, r.ok && full.indexOf('"auth":0')<0);
-  }catch(e){ setMsg('formMsg','ما قدرناش نوصلو من المتصفح (CORS أو الشبكة).'); }
+    const body=await r.text();
+    const auth0 = body.indexOf('"auth":0')>=0;
+    const good = r.ok && !auth0 && body.indexOf('user_info')>=0;
+    let reason='';
+    if(!good){
+      if(r.status===401 || auth0) reason=' — بيانات اللاين غالطة';
+      else if(body.indexOf('active_cons')>=0) reason=' — اللاين مشغولة';
+      else reason=' — HTTP '+r.status;
+    }
+    setMsg('formMsg', good?'✅ اللاين خدامة':'❌ اللاين ماشي خدامة'+reason, good);
+    const d=$('testDetails'); if(d) d.textContent='التفاصيل: HTTP '+r.status+' — '+body.slice(0,800);
+    const m=$('testMore'); if(m) m.style.display='block';
+  }catch(e){ setMsg('formMsg','❌ ما قدرناش نوصلو للسيرفر (CORS أو الشبكة).'); }
 };
 
 /* list */
