@@ -147,11 +147,28 @@ textarea{width:100%;min-height:96px;background:#0B0D12;border:1px solid var(--li
     <button class="btn" id="tgSave" style="margin-top:14px">حفظ الإعدادات</button>
     <button class="btn ghost" id="tgFind" style="margin-top:8px">جيب Chat ID أوتوماتيك</button>
     <button class="btn ghost" id="tgTest" style="margin-top:8px">صيفط تجربة</button>
+    <button class="btn ghost" id="appCfgBtn" style="margin-top:8px">إعدادات التطبيق (تحديث/صيانة)</button>
     <button class="btn ghost" id="tgClose" style="margin-top:8px">سد</button>
     <div class="msg" id="tgMsg"></div>
   </div>
 </div>
 
+
+<div class="sheet hide" id="appSheet">
+  <div class="in">
+    <h3>إعدادات التطبيق</h3>
+    <div class="sub">التحديث الإجباري والصيانة</div>
+    <label>versionCode المنشور</label><input id="cfgCode" class="mono" placeholder="2">
+    <label>اسم النسخة</label><input id="cfgName" class="mono" placeholder="1.1">
+    <label>رابط APK</label><input id="cfgUrl" class="mono" placeholder="https://.../Ugeen-v1.1.apk">
+    <div class="chk"><input id="cfgMaint" type="checkbox"><span>التطبيق فالصيانة</span></div>
+    <label>نص الصيانة</label><textarea id="cfgMaintText" placeholder="مثال: كنديرو تحديث للسيرفر، عاود من بعد 30 دقيقة"></textarea>
+    <label>حتال (اختياري)</label><input id="cfgMaintUntil" type="datetime-local">
+    <button class="btn" id="cfgSave" style="margin-top:14px">حفظ إعدادات التطبيق</button>
+    <button class="btn ghost" id="cfgClose" style="margin-top:8px">سد</button>
+    <div class="msg" id="cfgMsg"></div>
+  </div>
+</div>
 <script>
 window.addEventListener('error',function(e){
   try{ var b=document.getElementById('bootErr');
