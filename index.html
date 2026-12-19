@@ -186,6 +186,11 @@ textarea{width:100%;min-height:96px;background:#0B0D12;border:1px solid var(--li
     <div class="chk"><input id="cfgMaint" type="checkbox"><span>التطبيق فالصيانة</span></div>
     <label>نص الصيانة</label><textarea id="cfgMaintText" placeholder="مثال: كنديرو تحديث للسيرفر، عاود من بعد 30 دقيقة"></textarea>
     <label>حتال (اختياري)</label><input id="cfgMaintUntil" type="datetime-local">
+    <div class="h2" style="margin:18px 0 6px"><span>نصوص الحساب الموقوف / المنتهي</span></div>
+    <label>عنوان «الحساب موقوف»</label><input id="stTitle" placeholder="الحساب موقوف">
+    <label>نص «الحساب موقوف»</label><textarea id="stText" placeholder="خاوي = النص الافتراضي"></textarea>
+    <label>عنوان «الاشتراك سالا»</label><input id="exTitle" placeholder="الاشتراك سالا">
+    <label>نص «الاشتراك سالا»</label><textarea id="exText" placeholder="خاوي = النص الافتراضي"></textarea>
     <button class="btn" id="cfgSave" style="margin-top:14px">حفظ إعدادات التطبيق</button>
     <button class="btn ghost" id="cfgClose" style="margin-top:8px">سد</button>
     <div class="msg" id="cfgMsg"></div>
@@ -471,6 +476,11 @@ async function loadCfg(){
   $('cfgMaint').checked = !!r.maint;
   $('cfgMaintText').value = r.maint_text||'';
   $('cfgMaintUntil').value = r.maint_until? String(r.maint_until).slice(0,16) : '';
+  const st=await rpc('ugeen_status_texts',{});
+  if(st&&!st.error){
+    $('stTitle').value=st.stopped_title||''; $('stText').value=st.stopped_text||'';
+    $('exTitle').value=st.expired_title||''; $('exText').value=st.expired_text||'';
+  }
 }
 $('appCfgBtn').onclick=async()=>{ setMsg('cfgMsg',''); $('appSheet').classList.remove('hide'); await loadCfg(); };
 $('cfgClose').onclick=()=>$('appSheet').classList.add('hide');
@@ -485,7 +495,10 @@ $('cfgSave').onclick=async()=>{
     p_maint_until:until?new Date(until).toISOString():null};
   const b=$('cfgSave'); b.disabled=true; b.textContent='كنحفظ...';
   const r=await rpc('ugeen_app_cfg_set',body);
+  const r2=await rpc('ugeen_status_set',{p_key:adminKey,p_stopped_title:$('stTitle').value.trim(),
+    p_stopped_text:$('stText').value.trim(),p_expired_title:$('exTitle').value.trim(),p_expired_text:$('exText').value.trim()});
   b.disabled=false; b.textContent='حفظ إعدادات التطبيق';
+  if(r2&&!r2.ok&&r2.error) { setMsg('cfgMsg','تعذر حفظ النصوص: '+r2.error); return; }
   if(r&&r.ok){ setMsg('cfgMsg','تحفظو: النسخة '+code+' / '+name+(body.p_maint?' — الصيانة شاعلة':''),true); await loadCfg(); }
   else setMsg('cfgMsg','تعذر الحفظ: '+(r&&r.error?r.error:''));
 };
