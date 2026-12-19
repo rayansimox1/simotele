@@ -41,6 +41,15 @@ h1{font-size:19px;margin-bottom:10px}
 .chk input{width:20px;height:20px;accent-color:#6D5BFF}
 .h2{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--dim);margin:20px 0 10px}
 .h2 span{cursor:pointer;color:#A78BFA;font-size:13px}
+.barbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 18px}
+.bigbtn{display:flex;align-items:center;justify-content:center;gap:9px;padding:16px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:15px;font-weight:700;color:var(--txt);cursor:pointer;user-select:none}
+.bigbtn:active{transform:scale(.985)}
+.bigbtn .ico{font-size:18px;line-height:1}
+.bigbtn .cnt{background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;border-radius:20px;padding:2px 9px;font-size:12px;font-weight:700;min-width:26px;text-align:center}
+.mcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.mcard .mh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.mcard .mb{font-size:13px;line-height:1.7;word-break:break-word;color:#DDE1F0}
+.mcard .del{margin-top:10px;padding:11px;text-align:center;border-radius:12px;background:rgba(248,113,113,.14);color:#FCA5A5;font-size:13px;font-weight:700;cursor:pointer}
 .it{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;overflow:hidden}
 .hd{display:flex;align-items:center;gap:10px;padding:15px 16px;cursor:pointer}
 .hd b{flex:1;font-size:15px}
@@ -105,6 +114,11 @@ textarea{width:100%;min-height:96px;background:#0B0D12;border:1px solid var(--li
     <div class="gear" id="gearBtn">⚙</div>
   </div>
 
+  <div class="barbtns">
+    <div class="bigbtn" id="msgsBtn"><span class="ico">📋</span><span>الرسائل</span><span class="cnt" id="msgsCnt">0</span></div>
+    <div class="bigbtn" id="broadcastBtn"><span class="ico">✉</span><span>رسالة للكل</span></div>
+  </div>
+
   <h1 id="formTitle">زيد حساب</h1>
   <div class="steps"><span id="s1"></span><span id="s2"></span><span id="s3"></span></div>
   <div class="form">
@@ -125,7 +139,7 @@ textarea{width:100%;min-height:96px;background:#0B0D12;border:1px solid var(--li
     <div id="testMore" style="font-size:12px;color:#A78BFA;cursor:pointer;margin-top:6px;display:none" onclick="var d=document.getElementById('testDetails');d.style.display=d.style.display==='none'?'block':'none'">التفاصيل</div>
   </div>
 
-  <div class="h2"><span>الحسابات</span><span><span id="msgsBtn" style="margin-left:12px">📋 الرسائل</span><span id="broadcastBtn">✉ رسالة للكل</span></span></div>
+  <div class="h2"><span>الحسابات</span></div>
   <div id="list"></div>
   <div class="msg" id="listMsg"></div>
 </div>
@@ -181,9 +195,9 @@ textarea{width:100%;min-height:96px;background:#0B0D12;border:1px solid var(--li
 <div class="sheet hide" id="msgsSheet">
   <div class="in">
     <h3>الرسائل</h3>
-    <div class="sub">الرسائل النشيطة فالتطبيق</div>
+    <div class="sub" id="msgsSub">الرسائل النشيطة فالتطبيق</div>
+    <button class="btn ghost" id="msgsClearAll" style="margin-bottom:12px;border-color:#5A2330;color:#FCA5A5">🗑 حيد الكل</button>
     <div id="msgsList"></div>
-    <button class="btn ghost" id="msgsClearAll" style="margin-top:12px">حيد الكل</button>
     <button class="btn ghost" id="msgsClose" style="margin-top:8px">سد</button>
     <div class="msg" id="msgsMsg"></div>
   </div>
@@ -255,7 +269,7 @@ async function boot(){
   const r=await rpc('ugeen_admin_setup',{p_key:'x'});
   if(r.error==='already_set') show('gateLogin'); else show('gateSetup');
 }
-function enter(){ show('panel'); resetForm(); load(); }
+function enter(){ show('panel'); resetForm(); load(); loadMsgsCnt(); }
 
 /* form */
 function steps(){
@@ -378,6 +392,57 @@ window.openMsg=user=>{
   $('msgSheet').classList.remove('hide');
 };
 $('broadcastBtn').onclick=()=>openMsg(null);
+
+/* messages list sheet */
+let msgs=[];
+const mAct=m=>m.active!==false;
+function renderMsgs(){
+  const el=$('msgsList');
+  $('msgsSub').textContent='الرسائل النشيطة فالتطبيق ('+msgs.length+')';
+  if(!msgs.length){ el.innerHTML='<div style="color:var(--dim);font-size:13px;padding:6px 2px">ما كاين حتى رسالة نشيطة</div>'; return }
+  el.innerHTML=msgs.map(m=>{
+    const to=(m.app_user||m.user||m.username);
+    const ends=(m.ends||m.end_at||m.ends_at);
+    return '<div class="mcard"><div class="mh"><span class="pill '+(to?'on':'off')+'" style="font-size:11px">'+(to?('لـ '+esc(to)):'للكل')+'</span>'+
+      '<span style="font-size:11px;color:var(--dim)">'+esc(ends?('حتى '+String(ends).slice(0,10)):'بلا نهاية')+'</span></div>'+
+      '<div class="mb">'+esc(m.body||m.text||m.msg||'')+'</div>'+
+      '<div class="del" onclick="delMsg(\''+m.id+'\')">حيد</div></div>';
+  }).join('');
+}
+async function refreshMsgs(){
+  const r=await rpc('ugeen_msgs_list',{p_key:adminKey});
+  if(!r.ok){ msgs=[]; $('msgsCnt').textContent='0'; $('msgsList').innerHTML=''; setMsg('msgsMsg','تعذر التحميل: '+r.error); return }
+  msgs=(r.rows||r.msgs||[]).filter(mAct);
+  $('msgsCnt').textContent=String(msgs.length);
+  renderMsgs();
+}
+async function loadMsgsCnt(){
+  const r=await rpc('ugeen_msgs_list',{p_key:adminKey});
+  if(r.ok){ msgs=(r.rows||r.msgs||[]).filter(mAct); $('msgsCnt').textContent=String(msgs.length); }
+}
+$('msgsBtn').onclick=async()=>{
+  $('msgsSheet').classList.remove('hide'); setMsg('msgsMsg','');
+  $('msgsList').innerHTML='<div style="color:var(--dim);font-size:13px">كنجيب الرسائل...</div>';
+  await refreshMsgs();
+};
+$('msgsClose').onclick=()=>$('msgsSheet').classList.add('hide');
+window.delMsg=async id=>{
+  setMsg('msgsMsg','...');
+  const r=await rpc('ugeen_msgs_delete',{p_key:adminKey,p_id:id});
+  if(r.ok){ await refreshMsgs(); setMsg('msgsMsg','تحيدت الرسالة',true); }
+  else setMsg('msgsMsg','تعذر الحذف: '+r.error);
+};
+$('msgsClearAll').onclick=async()=>{
+  if(!msgs.length) return setMsg('msgsMsg','ما كاين حتى رسالة');
+  if(!confirm('تحيد كل الرسائل ('+msgs.length+')؟')) return;
+  const total=msgs.length, b=$('msgsClearAll');
+  b.disabled=true; b.textContent='كنحيد...';
+  let okc=0, err='';
+  for(const m of msgs){ const r=await rpc('ugeen_msgs_delete',{p_key:adminKey,p_id:m.id}); if(r.ok) okc++; else err=r.error||''; }
+  b.disabled=false; b.textContent='🗑 حيد الكل';
+  await refreshMsgs();
+  setMsg('msgsMsg', okc===total?('تحيدو '+okc+' رسالة'):('تحيدو '+okc+' من '+total+(err?(' — '+err):'')), okc===total);
+};
 $('mCancel').onclick=()=>$('msgSheet').classList.add('hide');
 $('mSave').onclick=async()=>{
   const body={p_key:adminKey,p_id:null,p_user:msgUser,p_body:$('mBody').value.trim(),
@@ -388,7 +453,7 @@ $('mSave').onclick=async()=>{
   const b=$('mSave'); b.disabled=true; b.textContent='كنصيفط...';
   const r=await rpc('ugeen_msgs_save',body);
   b.disabled=false; b.textContent='صيفط الرسالة';
-  if(r.ok){ $('msgSheet').classList.add('hide'); setMsg('listMsg','تصيفطت الرسالة',true); }
+  if(r.ok){ $('msgSheet').classList.add('hide'); setMsg('listMsg','تصيفطت الرسالة',true); loadMsgsCnt(); }
   else setMsg('mMsg','تعذر الإرسال: '+r.error);
 };
 
