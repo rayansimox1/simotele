@@ -125,7 +125,7 @@ textarea{width:100%;min-height:96px;background:#0B0D12;border:1px solid var(--li
     <div id="testMore" style="font-size:12px;color:#A78BFA;cursor:pointer;margin-top:6px;display:none" onclick="var d=document.getElementById('testDetails');d.style.display=d.style.display==='none'?'block':'none'">التفاصيل</div>
   </div>
 
-  <div class="h2"><span>الحسابات</span><span id="broadcastBtn">✉ رسالة للكل</span></div>
+  <div class="h2"><span>الحسابات</span><span><span id="msgsBtn" style="margin-left:12px">📋 الرسائل</span><span id="broadcastBtn">✉ رسالة للكل</span></span></div>
   <div id="list"></div>
   <div class="msg" id="listMsg"></div>
 </div>
@@ -175,6 +175,17 @@ textarea{width:100%;min-height:96px;background:#0B0D12;border:1px solid var(--li
     <button class="btn" id="cfgSave" style="margin-top:14px">حفظ إعدادات التطبيق</button>
     <button class="btn ghost" id="cfgClose" style="margin-top:8px">سد</button>
     <div class="msg" id="cfgMsg"></div>
+  </div>
+</div>
+
+<div class="sheet hide" id="msgsSheet">
+  <div class="in">
+    <h3>الرسائل</h3>
+    <div class="sub">الرسائل النشيطة فالتطبيق</div>
+    <div id="msgsList"></div>
+    <button class="btn ghost" id="msgsClearAll" style="margin-top:12px">حيد الكل</button>
+    <button class="btn ghost" id="msgsClose" style="margin-top:8px">سد</button>
+    <div class="msg" id="msgsMsg"></div>
   </div>
 </div>
 <script>
