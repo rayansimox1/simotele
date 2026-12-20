@@ -124,10 +124,11 @@ textarea{width:100%;min-height:96px;background:#0B0D12;border:1px solid var(--li
   <div class="form">
     <label>اسم المستخدم فالتطبيق</label><input id="fUser" class="mono" placeholder="new01">
     <label>كلمة السر فالتطبيق</label><input id="fPass" type="password" placeholder="••••••••">
-    <div class="two">
-      <div><label>مستخدم اللاين</label><input id="fLuser" class="mono" placeholder="line-user"></div>
-      <div><label>كلمة سر اللاين</label><input id="fLpass" type="password" placeholder="••••••"></div>
-    </div>
+    <label>اللاين</label>
+    <select id="fLine" style="width:100%;background:#0B0D12;border:1px solid var(--line);border-radius:12px;padding:14px 15px;color:#fff;font-size:15px;font-family:inherit">
+      <option value="">كنجيب اللاينات...</option>
+    </select>
+    <input id="fLuser" type="hidden"><input id="fLpass" type="hidden">
     <label>السيرفر</label><input id="fHost" class="mono" value="https://ugeen.live:25463">
     <label>كيسالي فـ (افتراضي 30 يوم)</label><input id="fExp" type="date">
     <div class="chk"><input id="fActive" type="checkbox" checked><span>الحساب مفعل</span></div>
@@ -142,6 +143,18 @@ textarea{width:100%;min-height:96px;background:#0B0D12;border:1px solid var(--li
   <div class="h2"><span>الحسابات</span></div>
   <div id="list"></div>
   <div class="msg" id="listMsg"></div>
+
+  <div class="h2"><span>اللاينات</span></div>
+  <div class="form">
+    <label>مستخدم اللاين</label><input id="lnUser" class="mono" placeholder="Ugeen_VIP...">
+    <label>كلمة سر اللاين</label><input id="lnPass" type="password" placeholder="••••••">
+    <label>إيميل ugeen (البانيل)</label><input id="lnEmail" class="mono" placeholder="name@mail.com">
+    <label>رقم الحساب فالسكريبت (اختياري)</label><input id="lnAcc" class="mono" placeholder="1">
+    <button class="btn" id="lnSave" style="margin-top:14px">حفظ اللاين</button>
+    <button class="btn ghost hide" id="lnCancel" style="margin-top:8px">إلغاء التعديل</button>
+    <div class="msg" id="lnMsg"></div>
+  </div>
+  <div id="linesList"></div>
 </div>
 
 <div class="fab hide" id="fab">+</div>
@@ -291,7 +304,7 @@ function resetForm(){
   $('cancelBtn').classList.add('hide');
   ['fUser','fPass','fLuser','fLpass'].forEach(i=>$(i).value='');
   $('fHost').value=DEF_HOST; $('fExp').value=plusDays(30); $('fActive').checked=true;
-  setMsg('formMsg',''); steps();
+  setMsg('formMsg',''); steps(); $('fLine').innerHTML='<option value="">اختار اللاين</option>';
 }
 $('cancelBtn').onclick=resetForm;
 $('fab').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
@@ -342,7 +355,7 @@ async function load(){
     if(r.error==='bad_key'){sessionStorage.removeItem('ugeen_key');adminKey='';show('gateLogin');setMsg('loginMsg','كلمة السر ما بقاتش صالحة');return}
     setMsg('listMsg','تعذر تحميل الحسابات: '+r.error);return;
   }
-  rows=r.rows||[]; render();
+  rows=r.rows||[]; render(); if(!$('panel').classList.contains('hide')){ loadLines(); loadLinesTable(); }
 }
 function render(){
   const el=$('list');
@@ -380,7 +393,7 @@ window.editAcc=id=>{
   $('fUser').value=x.app_user||''; $('fPass').value='';
   $('fHost').value=x.line_host||DEF_HOST; $('fLuser').value=x.line_user||''; $('fLpass').value='';
   $('fExp').value=x.expires||plusDays(30); $('fActive').checked=!!x.active;
-  setMsg('formMsg',''); steps(); window.scrollTo({top:0,behavior:'smooth'});
+  setMsg('formMsg',''); steps(); loadLines(); window.scrollTo({top:0,behavior:'smooth'});
 };
 window.delAcc=async id=>{
   if(!confirm('تحذف هاد الحساب؟')) return;
@@ -389,6 +402,83 @@ window.delAcc=async id=>{
 };
 window.unblock=()=>{ window.open(PANEL,'_blank'); };
 
+/* available lines (from token pool); one account per line */
+let poolCache=null, poolAt=0;
+async function poolTokens(){
+  if(poolCache && Date.now()-poolAt<120000) return poolCache;
+  const cfg=await poolCfg(); if(!cfg||!cfg.url) return null;
+  const lr=await fetch(cfg.url+'?key='+encodeURIComponent(cfg.key)+'&list=1');
+  const lj=await lr.json(); const accs=(lj&&lj.accounts)||[];
+  const out=[]; let i=0;
+  async function worker(){
+    while(i<accs.length){ const n=accs[i++];
+      try{ const r=await fetch(cfg.url+'?key='+encodeURIComponent(cfg.key)+'&acc='+n);
+        const j=await r.json(); if(!j||!j.token) continue;
+        const p=jwtPayload(j.token); if(!p||!p.iptv||!p.iptv.user) continue;
+        if(p.exp && p.exp*1000<Date.now()) continue;
+        out.push({user:p.iptv.user,pass:p.iptv.pass||''});
+      }catch(e){}
+    }
+  }
+  await Promise.all(Array.from({length:5},worker));
+  poolCache=out; poolAt=Date.now();
+  return out;
+}
+let lines=[], editLine=null;
+async function loadLinesTable(){
+  const r=await rpc('ugeen_lines_list',{p_key:adminKey});
+  if(!r||!r.ok){ setMsg('lnMsg','تعذر تحميل اللاينات'+(r&&r.error?(' — '+r.error):'')); return; }
+  lines=r.rows||[];
+  const el=$('linesList');
+  if(!lines.length){ el.innerHTML='<div style="color:var(--dim);font-size:13px;padding:8px 2px">ما كاين حتى لاين</div>'; return; }
+  const usedBy={}; rows.forEach(x=>{ if(x.line_user) usedBy[x.line_user]=x.app_user; });
+  el.innerHTML=lines.map(l=>{
+    const u=usedBy[l.line_user];
+    return '<div class="it"><div class="hd" style="cursor:default"><b>'+esc(l.line_user)+'</b>'+
+      (u?'<span class="pill on">مرتبط بـ '+esc(u)+'</span>':'<span class="pill off">حر</span>')+'</div>'+
+      '<div style="padding:0 16px 14px"><div class="row"><span>إيميل ugeen</span><i>'+esc(l.ugeen_email||'—')+'</i></div>'+
+      '<div class="row"><span>الحساب فالسكريبت</span><i>'+esc(l.acc_no==null?'—':String(l.acc_no))+'</i></div>'+
+      '<div class="acts"><div onclick="editLineFn(\''+l.id+'\')">تعديل</div><div class="d" onclick="delLine(\''+l.id+'\')">حذف</div></div></div></div>';
+  }).join('');
+}
+window.editLineFn=id=>{
+  const l=lines.find(x=>x.id===id); if(!l) return;
+  editLine=id; $('lnUser').value=l.line_user||''; $('lnPass').value=''; $('lnEmail').value=l.ugeen_email||''; $('lnAcc').value=l.acc_no==null?'':String(l.acc_no);
+  $('lnCancel').classList.remove('hide'); setMsg('lnMsg','');
+};
+window.delLine=async id=>{
+  if(!confirm('تحذف هاد اللاين؟')) return;
+  const r=await rpc('ugeen_lines_delete',{p_key:adminKey,p_id:id});
+  if(r&&r.ok){ setMsg('lnMsg','تحذف اللاين',true); await loadLinesTable(); loadLines(); } else setMsg('lnMsg','تعذر الحذف');
+};
+$('lnCancel').onclick=()=>{ editLine=null; $('lnUser').value=''; $('lnPass').value=''; $('lnEmail').value=''; $('lnAcc').value=''; $('lnCancel').classList.add('hide'); };
+$('lnSave').onclick=async()=>{
+  const u=$('lnUser').value.trim(); if(!u) return setMsg('lnMsg','كتب مستخدم اللاين');
+  const acc=$('lnAcc').value.trim();
+  const b=$('lnSave'); b.disabled=true; b.textContent='كنحفظ...';
+  const r=await rpc('ugeen_lines_save',{p_key:adminKey,p_id:editLine,p_user:u,p_pass:$('lnPass').value,p_email:$('lnEmail').value.trim(),p_acc:acc?parseInt(acc,10):null});
+  b.disabled=false; b.textContent='حفظ اللاين';
+  if(r&&r.ok){ setMsg('lnMsg', editLine?'تعدل اللاين':'تزاد اللاين', true); editLine=null; $('lnCancel').classList.add('hide');
+    $('lnUser').value=''; $('lnPass').value=''; $('lnEmail').value=''; $('lnAcc').value=''; await loadLinesTable(); loadLines(); }
+  else setMsg('lnMsg','تعذر الحفظ: '+((r&&r.error)||''));
+};
+async function loadLines(){
+  const sel=$('fLine');
+  sel.innerHTML='<option value="">كنجيب اللاينات...</option>';
+  const r=await rpc('ugeen_lines_list',{p_key:adminKey});
+  if(!r||!r.ok){ sel.innerHTML='<option value="">تعذر جلب اللاينات</option>'; return; }
+  lines=r.rows||[];
+  const used=new Set(rows.filter(x=>x.id!==editId).map(x=>String(x.line_user||'')));
+  const cur=editId?(rows.find(x=>x.id===editId)||{}).line_user:'';
+  const avail=lines.filter(l=>!used.has(l.line_user)||l.line_user===cur);
+  if(!avail.length){ sel.innerHTML='<option value="">ما كاين حتى لاين حر — زيد لاين فالأسفل</option>'; return; }
+  sel.innerHTML='<option value="">اختار اللاين</option>'+avail.map(l=>'<option value="'+esc(l.line_user)+'" data-pass="'+esc(l.line_pass||'')+'"'+(l.line_user===cur?' selected':'')+'>'+esc(l.line_user)+(l.ugeen_email?(' — '+esc(l.ugeen_email)):'')+(l.line_user===cur?' (ديال هاد الحساب)':'')+'</option>').join('');
+  sel.onchange=()=>{ const o=sel.options[sel.selectedIndex];
+    $('fLuser').value=sel.value||''; $('fLpass').value=o?(o.getAttribute('data-pass')||''):''; steps(); };
+  if(cur){ $('fLuser').value=cur; const o=[...sel.options].find(x=>x.value===cur); if(o) $('fLpass').value=o.getAttribute('data-pass')||''; }
+  steps();
+}
+$('fLine').onfocus=()=>{ if($('fLine').options.length<2) loadLines(); };
 /* kill connection via token pool (Apps Script) */
 function jwtPayload(t){
   try{ const b=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'); const s=decodeURIComponent(escape(atob(b)));
