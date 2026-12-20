@@ -81,6 +81,38 @@ h1{font-size:19px;margin-bottom:10px}
 textarea{width:100%;min-height:96px;background:#0B0D12;border:1px solid var(--line);border-radius:12px;padding:13px;color:#fff;font-size:14px;font-family:inherit;resize:vertical}
 .hide{display:none!important}
 @media(min-width:700px){.wrap{padding:26px}.acts{grid-template-columns:repeat(4,1fr)}}
+
+/* ===== design 2: bottom tabs ===== */
+body{padding-bottom:200px}
+.hd{display:flex;align-items:center;gap:12px;padding:18px 4px 10px}
+.hd .badge{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--g1),var(--g2));display:flex;align-items:center;justify-content:center;font-size:19px}
+.hd b{font-size:18px;font-weight:700}
+.hd .gear{margin-right:auto}
+.tabpane.hide{display:none!important}
+.q{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 16px;margin:6px 0 12px}
+.q input{background:transparent;border:0;color:#fff;font-size:15px;width:100%;font-family:inherit;padding:12px 0;border-radius:0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px}
+.chip{padding:10px 16px;border-radius:13px;background:var(--card);border:1px solid var(--line);font-size:13px;color:#B9C0D4;white-space:nowrap;cursor:pointer}
+.chip.act{background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;font-weight:700;border:0}
+.rowcard{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:10px;cursor:pointer}
+.rowcard .av{width:46px;height:46px;border-radius:14px;background:#1B2130;display:flex;align-items:center;justify-content:center;font-size:14px;color:#A78BFA;font-weight:700}
+.rowcard .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.rowcard .info b{font-size:16px}
+.rowcard .info span{font-size:12px;color:var(--dim);direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd{display:none}
+.bd.open{display:block}
+.acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.acts div{padding:12px 6px;text-align:center;border-radius:12px;background:var(--card2);font-size:13px;font-weight:600;cursor:pointer}
+.acts .g{background:rgba(52,211,153,.15);color:#34D399}.acts .w{background:rgba(251,191,36,.15);color:#FBBF24}
+.acts .p{background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff}.acts .d{background:rgba(248,113,113,.14);color:#FCA5A5}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#0E111A;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-around;padding:12px 10px 18px;z-index:30}
+.nav div{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:var(--dim);cursor:pointer;padding:6px 10px;border-radius:12px}
+.nav div.act{color:#fff}
+.nav span{font-size:20px;line-height:1}
+.fab{position:fixed;bottom:104px;left:20px;width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,var(--g1),var(--g2));display:flex;align-items:center;justify-content:center;font-size:28px;color:#fff;box-shadow:0 12px 30px rgba(109,91,255,.45);cursor:pointer;z-index:31}
+.setrow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 16px;margin-bottom:10px;font-size:15px;font-weight:600;cursor:pointer}
+.setrow .ico{width:40px;height:40px;border-radius:12px;background:#1B2130;display:flex;align-items:center;justify-content:center;font-size:17px}
+.tabtitle{font-size:13px;color:var(--dim);margin:8px 2px 10px}
 </style>
 </head>
 <body>
@@ -109,55 +141,78 @@ textarea{width:100%;min-height:96px;background:#0B0D12;border:1px solid var(--li
 </div>
 
 <div class="wrap hide" id="panel">
-  <div class="top">
-    <div class="brand"><span class="logo">▶</span>SimoTele</div>
-    <div class="gear" id="gearBtn">⚙</div>
-  </div>
+  <div class="hd"><div class="badge">▶</div><b>صفحة التحكم — SimoTele</b><div class="gear" id="gearBtn">⚙</div></div>
 
-  <div class="barbtns">
-    <div class="bigbtn" id="msgsBtn"><span class="ico">📋</span><span>الرسائل</span><span class="cnt" id="msgsCnt">0</span></div>
-    <div class="bigbtn" id="broadcastBtn"><span class="ico">✉</span><span>رسالة للكل</span></div>
-  </div>
+  <section class="tabpane" id="tab-acc">
+    <div class="q"><input id="qSearch" placeholder="قلب على حساب…"></div>
+    <div class="chips" id="chips">
+      <div class="chip act" data-f="all">الكل</div>
+      <div class="chip" data-f="on">مفعل</div>
+      <div class="chip" data-f="off">موقوف</div>
+      <div class="chip" data-f="exp">منتهي</div>
+    </div>
+    <div id="list"></div>
+    <div class="msg" id="listMsg"></div>
+  </section>
 
-  <h1 id="formTitle">زيد حساب</h1>
-  <div class="steps"><span id="s1"></span><span id="s2"></span><span id="s3"></span></div>
-  <div class="form">
-    <label>اسم المستخدم فالتطبيق</label><input id="fUser" class="mono" placeholder="new01">
-    <label>كلمة السر فالتطبيق</label><input id="fPass" type="password" placeholder="••••••••">
-    <label>اللاين</label>
-    <select id="fLine" style="width:100%;background:#0B0D12;border:1px solid var(--line);border-radius:12px;padding:14px 15px;color:#fff;font-size:15px;font-family:inherit">
-      <option value="">كنجيب اللاينات...</option>
-    </select>
-    <input id="fLuser" type="hidden"><input id="fLpass" type="hidden">
-    <label>السيرفر</label><input id="fHost" class="mono" value="https://ugeen.live:25463">
-    <label>كيسالي فـ (افتراضي 30 يوم)</label><input id="fExp" type="date">
-    <div class="chk"><input id="fActive" type="checkbox" checked><span>الحساب مفعل</span></div>
-    <button class="btn" id="saveBtn" style="margin-top:16px">حفظ ومتابعة</button>
-    <button class="btn ghost hide" id="cancelBtn" style="margin-top:8px">إلغاء التعديل</button>
-    <button class="btn ghost" id="testBtn" style="margin-top:8px">فحص اللاين</button>
-    <div class="msg" id="formMsg"></div>
-    <div id="testDetails" style="display:none;font-size:11px;color:#6E7590;word-break:break-all;margin-top:6px"></div>
-    <div id="testMore" style="font-size:12px;color:#A78BFA;cursor:pointer;margin-top:6px;display:none" onclick="var d=document.getElementById('testDetails');d.style.display=d.style.display==='none'?'block':'none'">التفاصيل</div>
-  </div>
+  <section class="tabpane hide" id="tab-form">
+    <h1 id="formTitle">زيد حساب</h1>
+    <div class="steps"><span id="s1"></span><span id="s2"></span><span id="s3"></span></div>
+    <div class="form">
+      <label>اسم المستخدم فالتطبيق</label><input id="fUser" class="mono" placeholder="new01">
+      <label>كلمة السر فالتطبيق</label><input id="fPass" type="password" placeholder="••••••••">
+      <label>اللاين</label>
+      <select id="fLine" style="width:100%;background:#0B0D12;border:1px solid var(--line);border-radius:12px;padding:14px 15px;color:#fff;font-size:15px;font-family:inherit">
+        <option value="">كنجيب اللاينات...</option>
+      </select>
+      <input id="fLuser" type="hidden"><input id="fLpass" type="hidden">
+      <label>السيرفر</label><input id="fHost" class="mono" value="https://ugeen.live:25463">
+      <label>كيسالي فـ (افتراضي 30 يوم)</label><input id="fExp" type="date">
+      <div class="chk"><input id="fActive" type="checkbox" checked><span>الحساب مفعل</span></div>
+      <button class="btn" id="saveBtn" style="margin-top:16px">حفظ ومتابعة</button>
+      <button class="btn ghost hide" id="cancelBtn" style="margin-top:8px">إلغاء التعديل</button>
+      <button class="btn ghost" id="testBtn" style="margin-top:8px">فحص اللاين</button>
+      <div class="msg" id="formMsg"></div>
+      <div id="testDetails" style="display:none;font-size:11px;color:#6E7590;word-break:break-all;margin-top:6px"></div>
+      <div id="testMore" style="font-size:12px;color:#A78BFA;cursor:pointer;margin-top:6px;display:none" onclick="var d=document.getElementById('testDetails');d.style.display=d.style.display==='none'?'block':'none'">التفاصيل</div>
+    </div>
+  </section>
 
-  <div class="h2"><span>الحسابات</span></div>
-  <div id="list"></div>
-  <div class="msg" id="listMsg"></div>
+  <section class="tabpane hide" id="tab-lines">
+    <div class="tabtitle">اللاينات</div>
+    <div class="form">
+      <label>مستخدم اللاين</label><input id="lnUser" class="mono" placeholder="Ugeen_VIP...">
+      <label>كلمة سر اللاين</label><input id="lnPass" type="password" placeholder="••••••">
+      <label>إيميل ugeen (البانيل)</label><input id="lnEmail" class="mono" placeholder="name@mail.com">
+      <label>رقم الحساب فالسكريبت (اختياري)</label><input id="lnAcc" class="mono" placeholder="1">
+      <button class="btn" id="lnSave" style="margin-top:14px">حفظ اللاين</button>
+      <button class="btn ghost hide" id="lnCancel" style="margin-top:8px">إلغاء التعديل</button>
+      <div class="msg" id="lnMsg"></div>
+    </div>
+    <div id="linesList"></div>
+  </section>
 
-  <div class="h2"><span>اللاينات</span></div>
-  <div class="form">
-    <label>مستخدم اللاين</label><input id="lnUser" class="mono" placeholder="Ugeen_VIP...">
-    <label>كلمة سر اللاين</label><input id="lnPass" type="password" placeholder="••••••">
-    <label>إيميل ugeen (البانيل)</label><input id="lnEmail" class="mono" placeholder="name@mail.com">
-    <label>رقم الحساب فالسكريبت (اختياري)</label><input id="lnAcc" class="mono" placeholder="1">
-    <button class="btn" id="lnSave" style="margin-top:14px">حفظ اللاين</button>
-    <button class="btn ghost hide" id="lnCancel" style="margin-top:8px">إلغاء التعديل</button>
-    <div class="msg" id="lnMsg"></div>
+  <section class="tabpane hide" id="tab-msgs">
+    <div class="tabtitle">الرسائل</div>
+    <div class="setrow" id="msgsBtn"><span class="ico">▦</span><span style="flex:1">الرسائل النشيطة</span><span class="pill on" id="msgsCnt">0</span></div>
+    <div class="setrow" id="broadcastBtn"><span class="ico">✉</span><span style="flex:1">رسالة للكل</span></div>
+  </section>
+
+  <section class="tabpane hide" id="tab-set">
+    <div class="tabtitle">الإعدادات</div>
+    <div class="setrow" id="appCfgBtn"><span class="ico">⚙</span><span style="flex:1">إعدادات التطبيق (تحديث/صيانة)</span></div>
+    <div class="setrow" id="tgBtn"><span class="ico">✈</span><span style="flex:1">تنبيهات التلغرام</span></div>
+    <div class="setrow" id="renewInfo"><span class="ico">🔄</span><span style="flex:1">تجديد اللاينات (السكريبت)</span></div>
+  </section>
+
+  <div class="fab" id="fab">+</div>
+  <div class="nav">
+    <div class="act" data-tab="acc"><span>◉</span>الحسابات</div>
+    <div data-tab="lines"><span>▤</span>اللاينات</div>
+    <div data-tab="msgs"><span>▦</span>الرسائل</div>
+    <div data-tab="set"><span>⚙</span>الإعدادات</div>
   </div>
-  <div id="linesList"></div>
 </div>
-
-<div class="fab hide" id="fab">+</div>
 
 <div class="sheet hide" id="msgSheet">
   <div class="in">
@@ -287,7 +342,7 @@ async function boot(){
   const r=await rpc('ugeen_admin_setup',{p_key:'x'});
   if(r.error==='already_set') show('gateLogin'); else show('gateSetup');
 }
-function enter(){ show('panel'); resetForm(); load(); loadMsgsCnt(); }
+function enter(){ show('panel'); resetForm(); load(); loadMsgsCnt(); if(typeof showTab==='function') showTab('acc'); }
 
 /* form */
 function steps(){
@@ -357,30 +412,40 @@ async function load(){
   }
   rows=r.rows||[]; render(); if(!$('panel').classList.contains('hide')){ loadLines(); loadLinesTable(); }
 }
+function filteredRows(){
+  const q=($('qSearch').value||'').trim().toLowerCase();
+  return rows.filter(x=>{
+    const st=statusOf(x);
+    if(curFilter!=='all' && st!==curFilter) return false;
+    if(q && String(x.app_user||'').toLowerCase().indexOf(q)<0) return false;
+    return true;
+  });
+}
 function render(){
   const el=$('list');
-  if(!rows.length){ el.innerHTML='<div style="color:var(--dim);font-size:13px;padding:8px 2px">ما كاين حتى حساب</div>'; return }
-  el.innerHTML=rows.map(x=>{
+  const fr=filteredRows();
+  if(!fr.length){ el.innerHTML='<div style="color:var(--dim);font-size:13px;padding:10px 2px">ما كاين حتى حساب</div>'; return }
+  el.innerHTML=fr.map(x=>{
     const st=statusOf(x);
-    return `<div class="it ${openId===x.id?'open':''}" data-id="${x.id}">
-      <div class="hd" onclick="toggle('${x.id}')"><b>${esc(x.app_user)}</b><span class="pill ${st}">${LABEL[st]}</span><span class="caret">▾</span></div>
-      <div class="bd">
-        <div class="row"><span>اللاين</span><i>${esc(x.line_user||'')}</i></div>
-        <div class="row"><span>السيرفر</span><i>${esc(x.line_host||'')}</i></div>
-        <div class="row"><span>كيسالي</span><i>${esc(x.expires||'—')}</i></div>
-        <div class="acts">
-          <div class="p" onclick="openMsg('${esc(x.app_user)}')">✉ رسالة</div>
-          <div onclick="editAcc('${x.id}')">تعديل</div>
-          <div class="d" onclick="delAcc('${x.id}')">حذف</div>
-          <div onclick="killLine('${x.id}')">🔓 فك تعليق المشغل</div>
-        </div>
-        <div class="acts3">
-          <div class="ok3" onclick="setActive('${x.id}',true)">تفعيل</div>
-          <div class="off3" onclick="setActive('${x.id}',false)">إيقاف</div>
-          <div class="ext3" onclick="extend30('${x.id}')">+30 يوم</div>
-          <div class="tr4" onclick="trial24('${x.id}')">تجربة 24 ساعة</div>
-        </div>
-      </div></div>`;
+    return `<div class="rowcard" onclick="toggle('${x.id}')">
+      <div class="av">${esc((x.app_user||'').slice(0,2).toUpperCase())}</div>
+      <div class="info"><b>${esc(x.app_user)}</b><span>${esc(x.line_user||'')} · ${esc(x.expires||'—')}</span></div>
+      <span class="pill ${st}">${LABEL[st]}</span></div>
+    <div class="bd ${openId===x.id?'open':''}" style="margin:-6px 0 12px">
+      <div class="row"><span>اللاين</span><i>${esc(x.line_user||'')}</i></div>
+      <div class="row"><span>السيرفر</span><i>${esc(x.line_host||'')}</i></div>
+      <div class="row"><span>كيسالي</span><i>${esc(x.expires||'—')}</i></div>
+      <div class="acts">
+        <div class="g" onclick="event.stopPropagation();setActive('${x.id}',true)">تفعيل</div>
+        <div class="w" onclick="event.stopPropagation();setActive('${x.id}',false)">إيقاف</div>
+        <div class="p" onclick="event.stopPropagation();extend30('${x.id}')">+30 يوم</div>
+        <div onclick="event.stopPropagation();trial24('${x.id}')">تجربة 24 ساعة</div>
+        <div onclick="event.stopPropagation();openMsg('${esc(x.app_user)}')">✉ رسالة</div>
+        <div onclick="event.stopPropagation();editAcc('${x.id}')">تعديل</div>
+        <div onclick="event.stopPropagation();killLine('${x.id}')">🔓 فك تعليق</div>
+        <div class="d" onclick="event.stopPropagation();delAcc('${x.id}')">حذف</div>
+      </div>
+    </div>`;
   }).join('');
 }
 window.toggle=id=>{ openId = (openId===id?null:id); render(); };
@@ -685,6 +750,22 @@ window.trial24=async(id)=>{
   else setMsg('listMsg','تعذر: '+r.error);
 };
 
+/* tabs */
+let curFilter='all';
+function showTab(t){
+  document.querySelectorAll('.tabpane').forEach(p=>p.classList.add('hide'));
+  const el=$('tab-'+t); if(el) el.classList.remove('hide');
+  document.querySelectorAll('.nav div').forEach(d=>d.classList.toggle('act', d.getAttribute('data-tab')===t));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('.nav div').forEach(d=>d.onclick=()=>showTab(d.getAttribute('data-tab')));
+$('gearBtn').onclick=()=>showTab('set');
+$('fab').onclick=()=>{ resetForm(); showTab('form'); };
+$('tgBtn').onclick=()=>{ $('tgSheet').classList.remove('hide'); loadTg(); };
+$('renewInfo').onclick=()=>{ showTab('lines'); };
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ curFilter=c.getAttribute('data-f');
+  document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('act',x===c)); render(); });
+$('qSearch').oninput=()=>render();
 boot();
 </script>
 </body>
