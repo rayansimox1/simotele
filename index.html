@@ -103,6 +103,7 @@ body{padding-bottom:200px}
 .cons.on1{background:rgba(34,197,94,.18);color:#4ADE80}
 .cons.on0{background:rgba(148,163,184,.14);color:#94A3B8}
 .cons.unk{background:transparent;color:transparent}
+.rowcard .info .mail{font-size:11px;color:#7DD3FC;direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bd{display:none}
 .bd.open{display:block}
 .acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
@@ -425,7 +426,9 @@ async function load(){
     if(r.error==='bad_key'){sessionStorage.removeItem('ugeen_key');adminKey='';show('gateLogin');setMsg('loginMsg','كلمة السر ما بقاتش صالحة');return}
     setMsg('listMsg','تعذر تحميل الحسابات: '+r.error);return;
   }
-  rows=r.rows||[]; render(); if(!$('panel').classList.contains('hide')){ loadLines(); loadLinesTable(); }
+  rows=r.rows||[]; render();
+  if(!lines.length){ try{ const lr=await rpc('ugeen_lines_list',{p_key:adminKey}); if(lr&&lr.ok){ lines=lr.rows||[]; render(); } }catch(e){} }
+  if(!$('panel').classList.contains('hide')){ loadLines(); loadLinesTable(); }
 }
 function filteredRows(){
   const q=($('qSearch').value||'').trim().toLowerCase();
@@ -480,9 +483,11 @@ function render(){
   if(!fr.length){ el.innerHTML='<div style="color:var(--dim);font-size:13px;padding:10px 2px">ما كاين حتى حساب</div>'; return }
   el.innerHTML=fr.map(x=>{
     const st=statusOf(x);
+    const lrow=lines.find(l=>String(l.line_user||'')===String(x.line_user||''))||{};
+    const em=(lrow.ugeen_email||'').trim();
     return `<div class="rowcard" onclick="toggle('${x.id}')">
       <div class="av">${esc((x.app_user||'').slice(0,2).toUpperCase())}</div>
-      <div class="info"><b>${esc(x.app_user)}<i class="cons unk" id="c-${x.id}"></i></b><span>${esc(x.line_user||'')} · ${esc(x.expires||'—')}</span></div>
+      <div class="info"><b>${esc(x.app_user)}<i class="cons unk" id="c-${x.id}"></i></b><span>${esc(x.line_user||'')} · ${esc(x.expires||'—')}</span>${em?`<span class="mail">${esc(em)}</span>`:''}</div>
       <span class="pill ${st}">${LABEL[st]}</span></div>
     <div class="bd ${openId===x.id?'open':''}" style="margin:-6px 0 12px">
       <div class="row"><span>اللاين</span><i>${esc(x.line_user||'')}</i></div>
