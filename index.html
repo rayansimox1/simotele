@@ -99,6 +99,10 @@ body{padding-bottom:200px}
 .rowcard .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .rowcard .info b{font-size:16px}
 .rowcard .info span{font-size:12px;color:var(--dim);direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cons{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 4px;border-radius:9px;font-style:normal;font-size:11px;font-weight:700;margin-right:6px;background:#161B27;color:#6E7590;vertical-align:middle}
+.cons.on1{background:rgba(34,197,94,.18);color:#4ADE80}
+.cons.on0{background:rgba(148,163,184,.14);color:#94A3B8}
+.cons.unk{background:transparent;color:transparent}
 .bd{display:none}
 .bd.open{display:block}
 .acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
@@ -431,6 +435,44 @@ function filteredRows(){
     return true;
   });
 }
+/* عدد الاتصالات النشيطة لكل حساب (Xtream player_api عبر pg_net) */
+let consBusy=false, consAt=0;
+async function consFor(lu,lp){
+  const k=await rpc('ugeen_cons_get',{p_key:adminKey,p_u:lu,p_p:lp});
+  if(!k||!k.ok) return null;
+  for(let t=0;t<12;t++){ await new Promise(r=>setTimeout(r,600));
+    const q=await rpc('ugeen_cons_res',{p_key:adminKey,p_id:k.id});
+    if(q&&q.ok&&!q.pending){
+      if(q.status!==200) return null;
+      const v=q.active_cons; if(v===null||v===undefined||v==='') return null;
+      const n=parseInt(v,10); return isNaN(n)?null:n;
+    }
+  }
+  return null;
+}
+async function refreshCons(){
+  if(consBusy||!rows.length||!adminKey) return;
+  if(consAt && Date.now()-consAt<45000) return;
+  consBusy=true; consAt=Date.now();
+  try{
+    if(!lines.length){ const r=await rpc('ugeen_lines_list',{p_key:adminKey}); if(r&&r.ok) lines=r.rows||[]; }
+    const byUser={}; lines.forEach(l=>{ byUser[String(l.line_user||'')]=l.line_pass||''; });
+    const list=rows.filter(x=>x.line_user && byUser[String(x.line_user)]);
+    let i=0;
+    async function w(){
+      while(i<list.length){ const x=list[i++];
+        const v=await consFor(x.line_user, byUser[String(x.line_user)]);
+        const el=document.getElementById('c-'+x.id); if(!el) continue;
+        if(v===null){ el.className='cons unk'; el.textContent=''; }
+        else { el.className='cons '+(v>0?'on1':'on0'); el.textContent=String(v); }
+      }
+    }
+    await Promise.all(Array.from({length:4},w));
+  }catch(e){}
+  consBusy=false;
+}
+setInterval(()=>{ try{ if(adminKey) refreshCons(); }catch(e){} },60000);
+
 function render(){
   const el=$('list');
   const fr=filteredRows();
@@ -439,7 +481,7 @@ function render(){
     const st=statusOf(x);
     return `<div class="rowcard" onclick="toggle('${x.id}')">
       <div class="av">${esc((x.app_user||'').slice(0,2).toUpperCase())}</div>
-      <div class="info"><b>${esc(x.app_user)}</b><span>${esc(x.line_user||'')} · ${esc(x.expires||'—')}</span></div>
+      <div class="info"><b>${esc(x.app_user)}<i class="cons unk" id="c-${x.id}"></i></b><span>${esc(x.line_user||'')} · ${esc(x.expires||'—')}</span></div>
       <span class="pill ${st}">${LABEL[st]}</span></div>
     <div class="bd ${openId===x.id?'open':''}" style="margin:-6px 0 12px">
       <div class="row"><span>اللاين</span><i>${esc(x.line_user||'')}</i></div>
@@ -457,6 +499,7 @@ function render(){
       </div>
     </div>`;
   }).join('');
+  refreshCons();
 }
 window.toggle=id=>{ openId = (openId===id?null:id); render(); };
 window.editAcc=id=>{
