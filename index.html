@@ -359,6 +359,7 @@ function render(){
           <div class="p" onclick="openMsg('${esc(x.app_user)}')">✉ رسالة</div>
           <div onclick="editAcc('${x.id}')">تعديل</div>
           <div class="d" onclick="delAcc('${x.id}')">حذف</div>
+          <div onclick="killLine('${x.id}')">🔓 فك تعليق المشغل</div>
         </div>
         <div class="acts3">
           <div class="ok3" onclick="setActive('${x.id}',true)">تفعيل</div>
@@ -387,6 +388,55 @@ window.delAcc=async id=>{
   if(r.ok){ if(editId===id) resetForm(); load(); } else setMsg('listMsg','تعذر الحذف');
 };
 window.unblock=()=>{ window.open(PANEL,'_blank'); };
+
+/* kill connection via token pool (Apps Script) */
+function jwtPayload(t){
+  try{ const b=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'); const s=decodeURIComponent(escape(atob(b)));
+    return JSON.parse(s); }catch(e){ return null; }
+}
+async function poolCfg(){
+  const r=await rpc('ugeen_flt_get',{p_key:adminKey});
+  if(!r||!r.ok||!r.url) return null;
+  return r;
+}
+window.killLine=async id=>{
+  const x=rows.find(r=>r.id===id); if(!x) return;
+  setMsg('listMsg','كنقلب على توكن '+x.app_user+'...');
+  const cfg=await poolCfg();
+  if(!cfg){ setMsg('listMsg','ما كاينش رابط السكريبت فالإعدادات'); return; }
+  try{
+    const lr=await fetch(cfg.url+'?key='+encodeURIComponent(cfg.key)+'&list=1');
+    const lj=await lr.json(); const accs=(lj&&lj.accounts)||[];
+    if(!accs.length){ setMsg('listMsg','السكريبت ما رجعش حسابات'); return; }
+    let found=null, exp=0;
+    const lim=5; let i=0;
+    async function worker(){
+      while(i<accs.length && !found){
+        const n=accs[i++];
+        try{
+          const r=await fetch(cfg.url+'?key='+encodeURIComponent(cfg.key)+'&acc='+n);
+          const j=await r.json(); if(!j||!j.token) continue;
+          const p=jwtPayload(j.token); if(!p||!p.iptv) continue;
+          if(String(p.iptv.user||'')===String(x.line_user||'')){ found=j.token; exp=p.exp||0; }
+        }catch(e){}
+      }
+    }
+    await Promise.all(Array.from({length:lim},worker));
+    if(!found){ setMsg('listMsg','التوكن ديال هاد اللاين ماشي محدد، عاود دخول من Tampermonkey'); return; }
+    if(exp && exp*1000 < Date.now()){ setMsg('listMsg','التوكن ديال هاد اللاين ماشي محدد، عاود دخول من Tampermonkey'); return; }
+    setMsg('listMsg','كنفك التعليق...');
+    const k=await rpc('ugeen_kill',{p_key:adminKey,p_token:found});
+    if(!k||!k.ok){ setMsg('listMsg','تعذر: '+((k&&k.error)||'')); return; }
+    let res=null;
+    for(let t=0;t<10;t++){ await new Promise(r=>setTimeout(r,1000));
+      const q=await rpc('ugeen_kill_res',{p_key:adminKey,p_id:k.id});
+      if(q&&q.ok&&!q.pending){ res=q; break; } }
+    if(!res){ setMsg('listMsg','ما وصلناش جواب من السيرفر، عاود شوف'); return; }
+    if(res.status===200) setMsg('listMsg','تفك التعليق — '+x.app_user,true);
+    else if(res.status===401||res.status===403) setMsg('listMsg','التوكن انتهى، عاود دخول من Tampermonkey');
+    else setMsg('listMsg','السيرفر رجع '+res.status);
+  }catch(e){ setMsg('listMsg','تعذر الاتصال بالسكريبت'); }
+};
 
 /* messages */
 window.openMsg=user=>{
