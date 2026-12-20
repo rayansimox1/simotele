@@ -643,6 +643,7 @@ async function loadLines(){
   if(!avail.length){ val.innerHTML='<span class="ph">ما كاين حتى لاين حر — جيب اللاينات من تبويب اللاينات</span>'; return; }
   menu.innerHTML=avail.map(l=>'<div class="op" data-u="'+esc(l.line_user)+'" data-p="'+esc(l.line_pass||'')+'">'+
     '<b>'+esc(l.line_user)+'</b>'+(l.ugeen_email?('<i>'+esc(l.ugeen_email)+'</i>'):'')+'</div>').join('');
+  if(!cur) val.innerHTML='<span class="ph">اختار اللاين</span>';
   [...menu.children].forEach(op=>{ op.onclick=ev=>{
     if(ev&&ev.stopPropagation) ev.stopPropagation();
     const u=op.getAttribute('data-u'), p=op.getAttribute('data-p')||'';
