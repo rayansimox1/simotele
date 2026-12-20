@@ -197,15 +197,7 @@ body{padding-bottom:200px}
     <div class="tabtitle">اللاينات</div>
     <button class="btn ghost" id="lnSync" style="margin-bottom:8px">جيب اللاينات من الحسابات</button>
     <div class="msg" id="lnSyncMsg"></div>
-    <div class="form">
-      <label>مستخدم اللاين</label><input id="lnUser" class="mono" placeholder="Ugeen_VIP...">
-      <label>كلمة سر اللاين</label><input id="lnPass" type="password" placeholder="••••••">
-      <label>إيميل ugeen (البانيل)</label><input id="lnEmail" class="mono" placeholder="name@mail.com">
-      <label>رقم الحساب فالسكريبت (اختياري)</label><input id="lnAcc" class="mono" placeholder="1">
-      <button class="btn" id="lnSave" style="margin-top:14px">حفظ اللاين</button>
-      <button class="btn ghost hide" id="lnCancel" style="margin-top:8px">إلغاء التعديل</button>
-      <div class="msg" id="lnMsg"></div>
-    </div>
+    <div class="msg" id="lnMsg"></div>
     <div id="linesList"></div>
   </section>
 
@@ -507,7 +499,7 @@ async function poolTokens(){
   poolCache=out; poolAt=Date.now();
   return out;
 }
-let lines=[], editLine=null;
+let lines=[];
 async function loadLinesTable(){
   const r=await rpc('ugeen_lines_list',{p_key:adminKey});
   if(!r||!r.ok){ setMsg('lnMsg','تعذر تحميل اللاينات'+(r&&r.error?(' — '+r.error):'')); return; }
@@ -522,7 +514,7 @@ async function loadLinesTable(){
       '<div style="padding:0 16px 14px"><div class="row"><span>إيميل ugeen</span><i>'+esc(l.ugeen_email||'—')+'</i></div>'+
       '<div class="row"><span>الانتهاء</span><i>'+esc(l.expires?String(l.expires).slice(0,10):'—')+'</i></div>'+
       '<div class="row"><span>الحساب فالسكريبت</span><i>'+esc(l.acc_no==null?'—':String(l.acc_no))+'</i></div>'+
-      '<div class="acts"><div onclick="editLineFn(\''+l.id+'\')">تعديل</div><div class="d" onclick="delLine(\''+l.id+'\')">حذف</div></div></div></div>';
+      '<div class="acts"><div class="d" onclick="delLine(\''+l.id+'\')">حذف</div></div></div></div>';
   }).join('');
 }
 /* جيب اللاينات من الحسابات: توكنات من السكريبت + ugeen.live عبر pg_net */
@@ -573,26 +565,10 @@ window.syncLines=async()=>{
   btn.disabled=false;
 };
 $('lnSync').onclick=()=>window.syncLines();
-window.editLineFn=id=>{
-  const l=lines.find(x=>x.id===id); if(!l) return;
-  editLine=id; $('lnUser').value=l.line_user||''; $('lnPass').value=''; $('lnEmail').value=l.ugeen_email||''; $('lnAcc').value=l.acc_no==null?'':String(l.acc_no);
-  $('lnCancel').classList.remove('hide'); setMsg('lnMsg','');
-};
 window.delLine=async id=>{
   if(!confirm('تحذف هاد اللاين؟')) return;
   const r=await rpc('ugeen_lines_delete',{p_key:adminKey,p_id:id});
   if(r&&r.ok){ setMsg('lnMsg','تحذف اللاين',true); await loadLinesTable(); loadLines(); } else setMsg('lnMsg','تعذر الحذف');
-};
-$('lnCancel').onclick=()=>{ editLine=null; $('lnUser').value=''; $('lnPass').value=''; $('lnEmail').value=''; $('lnAcc').value=''; $('lnCancel').classList.add('hide'); };
-$('lnSave').onclick=async()=>{
-  const u=$('lnUser').value.trim(); if(!u) return setMsg('lnMsg','كتب مستخدم اللاين');
-  const acc=$('lnAcc').value.trim();
-  const b=$('lnSave'); b.disabled=true; b.textContent='كنحفظ...';
-  const r=await rpc('ugeen_lines_save',{p_key:adminKey,p_id:editLine,p_user:u,p_pass:$('lnPass').value,p_email:$('lnEmail').value.trim(),p_acc:acc?parseInt(acc,10):null});
-  b.disabled=false; b.textContent='حفظ اللاين';
-  if(r&&r.ok){ setMsg('lnMsg', editLine?'تعدل اللاين':'تزاد اللاين', true); editLine=null; $('lnCancel').classList.add('hide');
-    $('lnUser').value=''; $('lnPass').value=''; $('lnEmail').value=''; $('lnAcc').value=''; await loadLinesTable(); loadLines(); }
-  else setMsg('lnMsg','تعذر الحفظ: '+((r&&r.error)||''));
 };
 async function loadLines(){
   const sel=$('fLine');
