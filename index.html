@@ -512,7 +512,6 @@ async function loadLinesTable(){
     return '<div class="it"><div class="hd" style="cursor:default"><b>'+esc(l.line_user)+'</b>'+
       (u?'<span class="pill on">مرتبط بـ '+esc(u)+'</span>':'<span class="pill off">حر</span>')+'</div>'+
       '<div style="padding:0 16px 14px"><div class="row"><span>إيميل ugeen</span><i>'+esc(l.ugeen_email||'—')+'</i></div>'+
-      '<div class="row"><span>الانتهاء</span><i>'+esc(l.expires?String(l.expires).slice(0,10):'—')+'</i></div>'+
       '<div class="row"><span>الحساب فالسكريبت</span><i>'+esc(l.acc_no==null?'—':String(l.acc_no))+'</i></div>'+
       '<div class="acts"><div class="d" onclick="delLine(\''+l.id+'\')">حذف</div></div></div></div>';
   }).join('');
