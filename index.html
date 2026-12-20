@@ -106,6 +106,12 @@ body{padding-bottom:200px}
 .cons.on0{background:rgba(148,163,184,.14);color:#94A3B8}
 .cons.unk{background:transparent;color:transparent}
 .rowcard .info .mail{font-size:11px;color:#7DD3FC;direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 10px;text-align:center}
+.stat b{display:block;font-size:24px;font-weight:800;line-height:1.2}
+.stat span{display:block;font-size:11px;color:var(--dim);margin-top:2px}
+.stat.free b{color:#4ADE80}
+.stat.link b{color:#A78BFA}
 .selbox{position:relative}
 .selval{background:#0B0D12;border:1px solid var(--line);border-radius:12px;padding:13px 15px;cursor:pointer;min-height:50px;display:flex;flex-direction:column;justify-content:center}
 .selval b{font-size:15px;color:#F1F3FA;font-weight:600;direction:ltr;text-align:right;display:block}
@@ -214,6 +220,10 @@ body{padding-bottom:200px}
   <section class="tabpane hide" id="tab-lines">
     <div class="tabtitle">اللاينات</div>
     <button class="btn ghost" id="lnSync" style="margin-bottom:8px">جيب اللاينات من الحسابات</button>
+    <div class="stats">
+      <div class="stat free"><b id="lnFree">0</b><span>لاينات حرة</span></div>
+      <div class="stat link"><b id="lnLinked">0</b><span>لاينات مرتبطة</span></div>
+    </div>
     <div class="msg" id="lnSyncMsg"></div>
     <div class="msg" id="lnMsg"></div>
     <div id="linesList"></div>
@@ -439,7 +449,7 @@ async function load(){
     if(r.error==='bad_key'){sessionStorage.removeItem('ugeen_key');adminKey='';show('gateLogin');setMsg('loginMsg','كلمة السر ما بقاتش صالحة');return}
     setMsg('listMsg','تعذر تحميل الحسابات: '+r.error);return;
   }
-  rows=r.rows||[]; render();
+  rows=r.rows||[]; render(); updateLineStats();
   if(!lines.length){ try{ const lr=await rpc('ugeen_lines_list',{p_key:adminKey}); if(lr&&lr.ok){ lines=lr.rows||[]; render(); } }catch(e){} }
   if(!$('panel').classList.contains('hide')){ loadLines(); loadLinesTable(); }
 }
@@ -577,6 +587,14 @@ async function loadLinesTable(){
       '<div class="row"><span>الـusername</span><i class="lu">'+esc(l.line_user||'—')+'</i></div>'+
       '<div class="acts"><div class="d" onclick="delLine(\''+l.id+'\')">حذف</div></div></div></div>';
   }).join('');
+  updateLineStats();
+}
+function updateLineStats(){
+  const linked=new Set(rows.map(x=>String(x.line_user||'')).filter(Boolean));
+  let n=0; lines.forEach(l=>{ if(linked.has(String(l.line_user||''))) n++; });
+  const f=$('lnFree'), k=$('lnLinked');
+  if(f) f.textContent=String(lines.length-n);
+  if(k) k.textContent=String(n);
 }
 /* جيب اللاينات من الحسابات: توكنات من السكريبت + ugeen.live عبر pg_net */
 async function subsOf(token){
