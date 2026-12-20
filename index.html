@@ -104,6 +104,16 @@ body{padding-bottom:200px}
 .cons.on0{background:rgba(148,163,184,.14);color:#94A3B8}
 .cons.unk{background:transparent;color:transparent}
 .rowcard .info .mail{font-size:11px;color:#7DD3FC;direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.selbox{position:relative}
+.selval{background:#0B0D12;border:1px solid var(--line);border-radius:12px;padding:13px 15px;cursor:pointer;min-height:50px;display:flex;flex-direction:column;justify-content:center}
+.selval b{font-size:15px;color:#F1F3FA;font-weight:600;direction:ltr;text-align:right;display:block}
+.selval i{font-style:normal;font-size:11px;color:#7DD3FC;direction:ltr;text-align:right;display:block;margin-top:2px}
+.selval .ph{font-size:14px;color:#6E7590}
+.selmenu{position:absolute;z-index:70;left:0;right:0;top:calc(100% + 6px);max-height:250px;overflow:auto;background:#0B0D12;border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.selmenu .op{padding:10px 12px;border-radius:10px;cursor:pointer}
+.selmenu .op:hover,.selmenu .op.act{background:#161B27}
+.selmenu .op b{display:block;font-size:14px;color:#F1F3FA;font-weight:600;direction:ltr;text-align:right}
+.selmenu .op i{display:block;font-style:normal;font-size:11px;color:#7DD3FC;direction:ltr;text-align:right;margin-top:2px}
 .bd{display:none}
 .bd.open{display:block}
 .acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
@@ -182,9 +192,10 @@ body{padding-bottom:200px}
       <label>اسم المستخدم فالتطبيق</label><input id="fUser" class="mono" placeholder="new01">
       <label>كلمة السر فالتطبيق</label><input id="fPass" type="password" placeholder="••••••••">
       <label>اللاين</label>
-      <select id="fLine" style="width:100%;background:#0B0D12;border:1px solid var(--line);border-radius:12px;padding:14px 15px;color:#fff;font-size:15px;font-family:inherit">
-        <option value="">كنجيب اللاينات...</option>
-      </select>
+      <div class="selbox" id="fLineBox">
+        <div class="selval" id="fLineVal"><span class="ph">كنجيب اللاينات...</span></div>
+        <div class="selmenu hide" id="fLineMenu"></div>
+      </div>
       <input id="fLuser" type="hidden"><input id="fLpass" type="hidden">
       <label>السيرفر</label><input id="fHost" class="mono" value="https://ugeen.live:25463">
       <label>كيسالي فـ (افتراضي 30 يوم)</label><input id="fExp" type="date">
@@ -375,7 +386,7 @@ function resetForm(){
   $('cancelBtn').classList.add('hide');
   ['fUser','fPass','fLuser','fLpass'].forEach(i=>$(i).value='');
   $('fHost').value=DEF_HOST; $('fExp').value=plusDays(30); $('fActive').checked=true;
-  setMsg('formMsg',''); steps(); $('fLine').innerHTML='<option value="">اختار اللاين</option>';
+  setMsg('formMsg',''); steps(); $('fLineVal').innerHTML='<span class="ph">اختار اللاين</span>'; $('fLineMenu').innerHTML='';
 }
 $('cancelBtn').onclick=()=>{ resetForm(); showTab('acc'); };
 $('fab').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
@@ -619,22 +630,32 @@ window.delLine=async id=>{
   if(r&&r.ok){ setMsg('lnMsg','تحذف اللاين',true); await loadLinesTable(); loadLines(); } else setMsg('lnMsg','تعذر الحذف');
 };
 async function loadLines(){
-  const sel=$('fLine');
-  sel.innerHTML='<option value="">كنجيب اللاينات...</option>';
+  const val=$('fLineVal'), menu=$('fLineMenu');
+  val.innerHTML='<span class="ph">كنجيب اللاينات...</span>'; menu.innerHTML='';
   const r=await rpc('ugeen_lines_list',{p_key:adminKey});
-  if(!r||!r.ok){ sel.innerHTML='<option value="">تعذر جلب اللاينات</option>'; return; }
+  if(!r||!r.ok){ val.innerHTML='<span class="ph">تعذر جلب اللاينات</span>'; return; }
   lines=r.rows||[];
-  const used=new Set(rows.filter(x=>x.id!==editId).map(x=>String(x.line_user||'')));
-  const cur=editId?(rows.find(x=>x.id===editId)||{}).line_user:'';
-  const avail=lines.filter(l=>!used.has(l.line_user)||l.line_user===cur);
-  if(!avail.length){ sel.innerHTML='<option value="">ما كاين حتى لاين حر — زيد لاين فالأسفل</option>'; return; }
-  sel.innerHTML='<option value="">اختار اللاين</option>'+avail.map(l=>'<option value="'+esc(l.line_user)+'" data-pass="'+esc(l.line_pass||'')+'"'+(l.line_user===cur?' selected':'')+'>'+esc(l.line_user)+(l.ugeen_email?(' — '+esc(l.ugeen_email)):'')+(l.line_user===cur?' (ديال هاد الحساب)':'')+'</option>').join('');
-  sel.onchange=()=>{ const o=sel.options[sel.selectedIndex];
-    $('fLuser').value=sel.value||''; $('fLpass').value=o?(o.getAttribute('data-pass')||''):''; steps(); };
-  if(cur){ $('fLuser').value=cur; const o=[...sel.options].find(x=>x.value===cur); if(o) $('fLpass').value=o.getAttribute('data-pass')||''; }
+  const used=new Set(rows.filter(x=>String(x.id)!==String(editId)).map(x=>String(x.line_user||'')));
+  const cur=editId?(rows.find(x=>String(x.id)===String(editId))||{}).line_user:'';
+  const avail=lines.filter(l=>!used.has(String(l.line_user))||String(l.line_user)===String(cur));
+  if(!avail.length){ val.innerHTML='<span class="ph">ما كاين حتى لاين حر — جيب اللاينات من تبويب اللاينات</span>'; return; }
+  menu.innerHTML=avail.map(l=>'<div class="op" data-u="'+esc(l.line_user)+'" data-p="'+esc(l.line_pass||'')+'">'+
+    '<b>'+esc(l.line_user)+'</b>'+(l.ugeen_email?('<i>'+esc(l.ugeen_email)+'</i>'):'')+'</div>').join('');
+  [...menu.children].forEach(op=>{ op.onclick=ev=>{
+    if(ev&&ev.stopPropagation) ev.stopPropagation();
+    const u=op.getAttribute('data-u'), p=op.getAttribute('data-p')||'';
+    $('fLuser').value=u; $('fLpass').value=p;
+    val.innerHTML=op.innerHTML; menu.classList.add('hide'); steps();
+  };});
+  if(cur){ $('fLuser').value=cur; const o=[...menu.children].find(x=>x.getAttribute('data-u')===String(cur));
+    if(o){ $('fLpass').value=o.getAttribute('data-p')||''; val.innerHTML=o.innerHTML; } }
   steps();
 }
-$('fLine').onfocus=()=>{ if($('fLine').options.length<2) loadLines(); };
+$('fLineVal').onclick=ev=>{ ev.stopPropagation(); const m=$('fLineMenu');
+  if(!m.children.length) loadLines();
+  m.classList.toggle('hide');
+};
+document.addEventListener('click',ev=>{ const b=$('fLineBox'); if(b&&!b.contains(ev.target)) $('fLineMenu').classList.add('hide'); });
 /* kill connection via token pool (Apps Script) */
 function jwtPayload(t){
   try{ const b=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'); const s=decodeURIComponent(escape(atob(b)));
