@@ -195,6 +195,8 @@ body{padding-bottom:200px}
 
   <section class="tabpane hide" id="tab-lines">
     <div class="tabtitle">اللاينات</div>
+    <button class="btn ghost" id="lnSync" style="margin-bottom:8px">جيب اللاينات من الحسابات</button>
+    <div class="msg" id="lnSyncMsg"></div>
     <div class="form">
       <label>مستخدم اللاين</label><input id="lnUser" class="mono" placeholder="Ugeen_VIP...">
       <label>كلمة سر اللاين</label><input id="lnPass" type="password" placeholder="••••••">
@@ -518,10 +520,59 @@ async function loadLinesTable(){
     return '<div class="it"><div class="hd" style="cursor:default"><b>'+esc(l.line_user)+'</b>'+
       (u?'<span class="pill on">مرتبط بـ '+esc(u)+'</span>':'<span class="pill off">حر</span>')+'</div>'+
       '<div style="padding:0 16px 14px"><div class="row"><span>إيميل ugeen</span><i>'+esc(l.ugeen_email||'—')+'</i></div>'+
+      '<div class="row"><span>الانتهاء</span><i>'+esc(l.expires?String(l.expires).slice(0,10):'—')+'</i></div>'+
       '<div class="row"><span>الحساب فالسكريبت</span><i>'+esc(l.acc_no==null?'—':String(l.acc_no))+'</i></div>'+
       '<div class="acts"><div onclick="editLineFn(\''+l.id+'\')">تعديل</div><div class="d" onclick="delLine(\''+l.id+'\')">حذف</div></div></div></div>';
   }).join('');
 }
+/* جيب اللاينات من الحسابات: توكنات من السكريبت + ugeen.live عبر pg_net */
+async function subsOf(token){
+  const k=await rpc('ugeen_subs_get',{p_key:adminKey,p_token:token});
+  if(!k||!k.ok) return {err:(k&&k.error)||'rpc'};
+  for(let t=0;t<12;t++){ await new Promise(r=>setTimeout(r,900));
+    const q=await rpc('ugeen_subs_res',{p_key:adminKey,p_id:k.id});
+    if(q&&q.ok&&!q.pending){
+      if(q.status!==200&&q.status!==201) return {err:'HTTP '+q.status};
+      try{ return {data:JSON.parse(q.body||'{}')} }catch(e){ return {err:'JSON'} }
+    }
+  }
+  return {err:'timeout'};
+}
+window.syncLines=async()=>{
+  const btn=$('lnSync'); const M=(t,ok)=>setMsg('lnSyncMsg',t,ok);
+  btn.disabled=true; M('كنجيب الحسابات...');
+  try{
+    const cfg=await poolCfg(); if(!cfg){ M('ما كاينش رابط السكريبت فالإعدادات'); btn.disabled=false; return; }
+    const lr=await fetch(cfg.url+'?key='+encodeURIComponent(cfg.key)+'&list=1');
+    const lj=await lr.json(); const accs=(lj&&lj.accounts)||[];
+    if(!accs.length){ M('السكريبت ما رجعش حسابات'); btn.disabled=false; return; }
+    const toks=[]; let i=0;
+    async function w(){ while(i<accs.length){ const n=accs[i++];
+      try{ const r=await fetch(cfg.url+'?key='+encodeURIComponent(cfg.key)+'&acc='+n); const j=await r.json();
+        if(j&&j.token){ const p=jwtPayload(j.token); if(p) toks.push({n:n,token:j.token,p:p}); }
+      }catch(e){}
+    } }
+    await Promise.all(Array.from({length:4},w));
+    if(!toks.length){ M('ما لقيتش توكنات فالسكريبت'); btn.disabled=false; return; }
+    const out=[]; let errc=0, done=0;
+    for(const t of toks){
+      done++; M('كنجيب اللاينات '+done+'/'+toks.length+'...');
+      const r=await subsOf(t.token);
+      if(r.err){ errc++; continue; }
+      const d=r.data||{}, ip=d.iptv||{}, act=d.active||null, jp=t.p.iptv||{};
+      const u=String(ip.user||jp.user||'').trim(); if(!u){ errc++; continue; }
+      out.push({line_user:u, line_pass:ip.pass||jp.pass||'', ugeen_email:(t.p.email||'').trim(), acc_no:t.n,
+        expires:act&&act.expired_at?String(act.expired_at).slice(0,10):''});
+    }
+    if(!out.length){ M('ما قدرتش نجيب حتى لاين'+(errc?(' (فشل '+errc+')'):'')); btn.disabled=false; return; }
+    const s=await rpc('ugeen_lines_upsert',{p_key:adminKey,p_rows:out});
+    if(!s||!s.ok){ M('تعذر الحفظ: '+((s&&s.error)||'')); btn.disabled=false; return; }
+    M('تزادو '+s.added+' · تحدّثو '+s.updated+(errc?(' · فشل '+errc):''), true);
+    await loadLinesTable(); loadLines();
+  }catch(e){ M('تعذر الاتصال بالسكريبت'); }
+  btn.disabled=false;
+};
+$('lnSync').onclick=()=>window.syncLines();
 window.editLineFn=id=>{
   const l=lines.find(x=>x.id===id); if(!l) return;
   editLine=id; $('lnUser').value=l.line_user||''; $('lnPass').value=''; $('lnEmail').value=l.ugeen_email||''; $('lnAcc').value=l.acc_no==null?'':String(l.acc_no);
