@@ -371,7 +371,7 @@ function resetForm(){
   $('fHost').value=DEF_HOST; $('fExp').value=plusDays(30); $('fActive').checked=true;
   setMsg('formMsg',''); steps(); $('fLine').innerHTML='<option value="">اختار اللاين</option>';
 }
-$('cancelBtn').onclick=resetForm;
+$('cancelBtn').onclick=()=>{ resetForm(); showTab('acc'); };
 $('fab').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
 
 $('saveBtn').onclick=async()=>{
@@ -387,7 +387,7 @@ $('saveBtn').onclick=async()=>{
   const b=$('saveBtn'); b.disabled=true; b.textContent='كنحفظ...';
   const r=await rpc('ugeen_admin_save',body);
   b.disabled=false; b.textContent=editId?'حفظ التعديلات':'حفظ ومتابعة';
-  if(r.ok){ const wasEdit=!!editId; resetForm(); await load(); setMsg('formMsg',wasEdit?'تعدل الحساب':'تزاد الحساب',true); }
+  if(r.ok){ const wasEdit=!!editId; resetForm(); await load(); showTab('acc'); setMsg('listMsg',wasEdit?'تعدل الحساب':'تزاد الحساب',true); }
   else setMsg('formMsg','تعذر الحفظ: '+r.error);
 };
 
@@ -468,7 +468,7 @@ window.editAcc=id=>{
   $('fUser').value=x.app_user||''; $('fPass').value='';
   $('fHost').value=x.line_host||DEF_HOST; $('fLuser').value=x.line_user||''; $('fLpass').value='';
   $('fExp').value=x.expires||plusDays(30); $('fActive').checked=!!x.active;
-  setMsg('formMsg',''); steps(); loadLines(); window.scrollTo({top:0,behavior:'smooth'});
+  setMsg('formMsg',''); steps(); loadLines(); showTab('form'); window.scrollTo({top:0,behavior:'smooth'});
 };
 window.delAcc=async id=>{
   if(!confirm('تحذف هاد الحساب؟')) return;
