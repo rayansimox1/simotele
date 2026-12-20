@@ -113,30 +113,45 @@ body{padding-bottom:200px}
 .setrow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 16px;margin-bottom:10px;font-size:15px;font-weight:600;cursor:pointer}
 .setrow .ico{width:40px;height:40px;border-radius:12px;background:#1B2130;display:flex;align-items:center;justify-content:center;font-size:17px}
 .tabtitle{font-size:13px;color:var(--dim);margin:8px 2px 10px}
+
+/* ===== login design 4: minimal ===== */
+.gate{display:block;min-height:100vh;padding:0;background:#05060A}
+.gate .box{max-width:520px;margin:0 auto;background:transparent;border:0;border-radius:0;padding:120px 34px 40px;text-align:center}
+.gate .mark{display:none}
+.logo-top{font-size:13px;letter-spacing:6px;color:#8B93AD;margin-bottom:96px;font-weight:600}
+.gate h1{font-size:34px;line-height:1.35;margin-bottom:14px}
+.gate .sub{color:#6C7590;font-size:15px;margin-bottom:56px}
+.gate label{display:none}
+.gate input{background:transparent;border:0;border-bottom:2px solid #2A3145;border-radius:0;padding:16px 6px;font-size:22px;text-align:center;letter-spacing:5px;color:#fff}
+.gate input:focus{border-color:#A78BFA;outline:none}
+.gate .btn{background:transparent;border:0;color:#A78BFA;font-size:20px;font-weight:800;padding:22px;margin-top:22px}
+.gate .foot{margin-top:70px;color:#3F465C;font-size:12px;letter-spacing:1px}
 </style>
 </head>
 <body>
 
 <div class="gate" id="gateSetup" hidden>
   <div class="box">
-    <div class="mark">▶</div>
-    <h1>صفحة التحكم — SimoTele</h1>
-    <div class="sub">أول مرة: أنشئ كلمة سر التحكم ديالك</div>
-    <label>كلمة سر التحكم (6 حروف على الأقل)</label><input id="setupKey" type="password" placeholder="6 حروف على الأقل">
-    <label>عاود كتبها</label><input id="setupKey2" type="password" placeholder="نفس الكلمة">
-    <button class="btn" id="setupBtn" style="margin-top:16px">إنشاء</button>
+    <div class="logo-top">SIMOTELE</div>
+    <h1>أول مرة: أنشئ كلمة السر</h1>
+    <div class="sub">كلمة سر التحكم ديالك، 6 حروف على الأقل</div>
+    <input id="setupKey" type="password" placeholder="••••••">
+    <input id="setupKey2" type="password" placeholder="عاودها">
+    <button class="btn" id="setupBtn">إنشاء →</button>
     <div class="msg" id="setupMsg"></div>
+    <div class="foot">صفحة التحكم — SimoTele</div>
   </div>
 </div>
 
 <div class="gate" id="gateLogin" hidden>
   <div class="box">
-    <div class="mark">▶</div>
-    <h1>صفحة التحكم — SimoTele</h1>
-    <div class="sub">دخل بكلمة سر التحكم</div>
-    <label>كلمة السر</label><input id="keyInput" type="password" placeholder="كلمة السر">
-    <button class="btn" id="loginBtn" style="margin-top:16px">دخول</button>
+    <div class="logo-top">SIMOTELE</div>
+    <h1>دخل كلمة السر</h1>
+    <div class="sub">باش تدير الحسابات، اللاينات والرسائل</div>
+    <input id="keyInput" type="password" placeholder="••••••••">
+    <button class="btn" id="loginBtn">دخول →</button>
     <div class="msg" id="loginMsg"></div>
+    <div class="foot">صفحة التحكم — SimoTele</div>
   </div>
 </div>
 
