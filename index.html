@@ -263,6 +263,7 @@ body{padding-bottom:200px}
     <h3>إعدادات التطبيق</h3>
     <div class="sub">التحديث الإجباري والصيانة</div>
     <label>versionCode المنشور</label><input id="cfgCode" class="mono" placeholder="2">
+    <label>أقل إصدار مسموح (versionCode)</label><input id="cfgMin" class="mono" placeholder="0 = بلا حظر">
     <label>اسم النسخة</label><input id="cfgName" class="mono" placeholder="1.1">
     <label>رابط APK</label><input id="cfgUrl" class="mono" placeholder="https://.../SimoTele-v1.4.apk">
     <div class="chk"><input id="cfgMaint" type="checkbox"><span>التطبيق فالصيانة</span></div>
@@ -761,6 +762,7 @@ async function loadCfg(){
   const r=await rpc('ugeen_app_config',{});
   if(!r||r.error){ setMsg('cfgMsg','تعذر التحميل: '+(r&&r.error?r.error:'')); return }
   $('cfgCode').value = (r.version_code==null?'':String(r.version_code));
+  $('cfgMin').value = (r.min_version_code==null?'':String(r.min_version_code));
   $('cfgName').value = r.version_name||'';
   $('cfgUrl').value  = r.apk_url||'';
   $('cfgMaint').checked = !!r.maint;
@@ -781,6 +783,7 @@ $('cfgSave').onclick=async()=>{
   if(!url) return setMsg('cfgMsg','كتب رابط الـAPK');
   const until=$('cfgMaintUntil').value;
   const body={p_key:adminKey,p_version_code:parseInt(code,10),p_version_name:name,p_apk_url:url,
+    p_min_version:parseInt($('cfgMin').value.trim()||'0',10)||0,
     p_maint:$('cfgMaint').checked,p_maint_text:$('cfgMaintText').value.trim()||'',
     p_maint_until:until?new Date(until).toISOString():null};
   const b=$('cfgSave'); b.disabled=true; b.textContent='كنحفظ...';
