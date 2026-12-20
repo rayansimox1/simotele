@@ -202,7 +202,8 @@ body{padding-bottom:200px}
     <div class="tabtitle">الإعدادات</div>
     <div class="setrow" id="appCfgBtn"><span class="ico">⚙</span><span style="flex:1">إعدادات التطبيق (تحديث/صيانة)</span></div>
     <div class="setrow" id="tgBtn"><span class="ico">✈</span><span style="flex:1">تنبيهات التلغرام</span></div>
-    <div class="setrow" id="renewInfo"><span class="ico">🔄</span><span style="flex:1">تجديد اللاينات (السكريبت)</span></div>
+    <div class="tabtitle" style="margin-top:16px">التطبيقات</div>
+    <div id="appsList"></div>
   </section>
 
   <div class="fab" id="fab">+</div>
@@ -758,11 +759,22 @@ function showTab(t){
   document.querySelectorAll('.nav div').forEach(d=>d.classList.toggle('act', d.getAttribute('data-tab')===t));
   window.scrollTo({top:0,behavior:'smooth'});
 }
-document.querySelectorAll('.nav div').forEach(d=>d.onclick=()=>showTab(d.getAttribute('data-tab')));
-$('gearBtn').onclick=()=>showTab('set');
+document.querySelectorAll('.nav div').forEach(d=>d.onclick=()=>{ const t=d.getAttribute('data-tab'); showTab(t); if(t==='set') loadApps(); });
+$('gearBtn').onclick=()=>{ showTab('set'); loadApps(); };
 $('fab').onclick=()=>{ resetForm(); showTab('form'); };
 $('tgBtn').onclick=()=>{ $('tgSheet').classList.remove('hide'); loadTg(); };
-$('renewInfo').onclick=()=>{ showTab('lines'); };
+async function loadApps(){
+  const el=$('appsList');
+  const r=await rpc('ugeen_tv_list',{p_key:adminKey});
+  if(!r||!r.ok){ el.innerHTML='<div style="color:var(--dim);font-size:13px">تعذر تحميل التطبيقات</div>'; return; }
+  el.innerHTML=(r.rows||[]).map(a=>'<div class="setrow"><span class="ico">▶</span><span style="flex:1">'+esc(a.label||a.code)+'</span>'+
+    '<span class="pill '+(a.active?'on':'exp')+'" style="cursor:pointer" onclick="tvToggle(\''+a.code+'\','+(a.active?'false':'true')+')">'+(a.active?'خدام':'موقوف')+'</span></div>').join('');
+}
+window.tvToggle=async(code,on)=>{
+  const r=await rpc('ugeen_tv_set',{p_key:adminKey,p_app:code,p_on:on});
+  if(r&&r.ok){ loadApps(); setMsg('listMsg', on?'تفعل التطبيق':'توقف التطبيق', true); }
+  else alert('تعذر: '+((r&&r.error)||''));
+};
 document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ curFilter=c.getAttribute('data-f');
   document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('act',x===c)); render(); });
 $('qSearch').oninput=()=>render();
